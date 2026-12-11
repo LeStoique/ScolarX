@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScolarX - Plateforme de Gestion Scolaire & Financière</title>
+    <!-- Tailwind CSS pour un design moderne et professionnel -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #printable-area, #printable-area * { visibility: visible; }
+            #printable-area { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none !important; }
+        }
+        .badge-vert { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+        .badge-jaune { background-color: #fef9c3; color: #a16207; border: 1px solid #fef08a; }
+        .badge-rouge { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- BARRE SUPÉRIEURE & SÉLECTEUR DE RÔLE -->
+    <header class="bg-indigo-900 text-white shadow-lg sticky top-0 z-40 no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center font-black text-2xl text-white shadow-md">
+                    SX
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xl font-bold tracking-tight">Scolar<span class="text-amber-400">X</span></span>
+                        <span class="bg-indigo-800 text-indigo-200 text-xs px-2 py-0.5 rounded-full font-medium">SaaS Démo</span>
+                    </div>
+                    <p class="text-xs text-indigo-300">Complexe Scolaire L'Avenir • N'Djaména</p>
+                </div>
+            </div>
+
+            <!-- SIMULATEUR DE RÔLES -->
+            <div class="flex items-center bg-indigo-950/80 p-1.5 rounded-xl border border-indigo-700/50">
+                <span class="text-xs text-indigo-300 font-semibold px-2 mr-1">Rôle simulé :</span>
+                <button onclick="switchRole('admin')" id="role-btn-admin" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500 text-indigo-950 shadow">
+                    <i class="fa-solid fa-crown mr-1"></i> Directeur (Admin)
+                </button>
+                <button onclick="switchRole('comptable')" id="role-btn-comptable" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-indigo-200 hover:text-white">
+                    <i class="fa-solid fa-cash-register mr-1"></i> Comptable (Caisse)
+                </button>
+                <button onclick="switchRole('prof')" id="role-btn-prof" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-indigo-200 hover:text-white">
+                    <i class="fa-solid fa-chalkboard-user mr-1"></i> Enseignant (M. Djasra)
+                </button>
+            </div>
+        </div>
+
+        <!-- NAVIGATION PAR ONGLETS -->
+        <nav class="bg-indigo-950 border-t border-indigo-800/60 px-4">
+            <div class="max-w-7xl mx-auto flex space-x-1 overflow-x-auto text-sm font-medium">
+                <button onclick="showTab('tab-caisse')" id="nav-caisse" class="nav-tab py-3 px-4 text-amber-400 border-b-2 border-amber-400 flex items-center space-x-2 whitespace-nowrap">
+                    <i class="fa-solid fa-wallet"></i>
+                    <span>Caisse & Recouvrement des Tranches</span>
+                </button>
+                <button onclick="showTab('tab-notes')" id="nav-notes" class="nav-tab py-3 px-4 text-indigo-300 hover:text-white border-b-2 border-transparent flex items-center space-x-2 whitespace-nowrap">
+                    <i class="fa-solid fa-marker"></i>
+                    <span>Saisie des Notes (Cloisonnée)</span>
+                </button>
+                <button onclick="showTab('tab-bulletins')" id="nav-bulletins" class="nav-tab py-3 px-4 text-indigo-300 hover:text-white border-b-2 border-transparent flex items-center space-x-2 whitespace-nowrap">
+                    <i class="fa-solid fa-file-invoice"></i>
+                    <span>Générateur de Bulletins PDF</span>
+                </button>
+                <button onclick="showTab('tab-config')" id="nav-config" class="nav-tab py-3 px-4 text-indigo-300 hover:text-white border-b-2 border-transparent flex items-center space-x-2 whitespace-nowrap">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Paramètres & Matières libres</span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ZONE DE CONTENU PRINCIPAL -->
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 w-full flex-1">
+
+        <!-- ========================================================= -->
+        <!-- ONGLET 1 : CAISSE & GESTION DES TRANCHES                  -->
+        <!-- ========================================================= -->
+        <section id="tab-caisse" class="tab-content block space-y-6">
+            
+            <!-- Message contextuel selon rôle -->
+            <div id="banner-caisse" class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-900 flex items-start space-x-3">
+                <i class="fa-solid fa-circle-info text-blue-600 mt-0.5 text-base"></i>
+                <div>
+                    <span class="font-bold">Module Financier :</span> Vous visualisez les frais de scolarité divisés en 3 tranches. Les élèves en rouge sont en retard sur la Tranche 2 (Échéance : 31 Janvier). Cliquez sur <b>Encaisser</b> pour enregistrer un paiement et imprimer le reçu officiel.
+                </div>
+            </div>
+
+            <!-- COMPTEURS FINANCIERS CLÉS (KPIS) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Attendu</span>
+                        <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-coins"></i>
+                        </div>
+                    </div>
+                    <div class="text-2xl font-black text-slate-800 mt-2" id="kpi-total">1 200 000 FCFA</div>
+                    <p class="text-xs text-slate-500 mt-1">8 élèves inscrits en 6ème A</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Total Encaissé</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-check-double"></i>
+                        </div>
+                    </div>
+                    <div class="text-2xl font-black text-emerald-600 mt-2" id="kpi-encaisse">780 000 FCFA</div>
+                    <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2">
+                        <div class="bg-emerald-500 h-1.5 rounded-full" id="kpi-progress" style="width: 65%"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-rose-600 uppercase tracking-wider">Reste à Recouvrer</span>
+                        <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                    </div>
+                    <div class="text-2xl font-black text-rose-600 mt-2" id="kpi-restant">420 000 FCFA</div>
+                    <p class="text-xs text-rose-500 mt-1 font-medium" id="kpi-retard-count">3 élèves en retard de tranche</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Taux de Recouvrement</span>
+                        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </div>
+                    </div>
+                    <div class="text-2xl font-black text-slate-800 mt-2" id="kpi-taux">65 %</div>
+                    <p class="text-xs text-emerald-600 font-semibold mt-1"><i class="fa-solid fa-arrow-trend-up mr-1"></i> Objectif : 85% d'ici fin janvier</p>
+                </div>
+            </div>
+
+            <!-- BARRE D'ACTIONS ET FILTRES -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                    <select id="filter-classe" onchange="renderCaisseTable()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="all">Toutes les classes</option>
+                        <option value="6A" selected>Classe : 6ème A</option>
+                        <option value="3B">Classe : 3ème B</option>
+                    </select>
+
+                    <select id="filter-statut" onchange="renderCaisseTable()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="all">Tous les statuts</option>
+                        <option value="retard">En retard (Impayés)</option>
+                        <option value="partiel">Paiement partiel</option>
+                        <option value="ok">À jour</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+                    <button onclick="openBroadcastModal()" class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm flex items-center justify-center space-x-2 transition">
+                        <i class="fa-brands fa-whatsapp text-lg"></i>
+                        <span>Relancer les impayés (WhatsApp / SMS)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TABLEAU DES FRAIS DE SCOLARITÉ -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-100/75 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                            <tr>
+                                <th class="p-4">Matricule & Élève</th>
+                                <th class="p-4">Classe</th>
+                                <th class="p-4">Total Scolarité</th>
+                                <th class="p-4">Déjà Encaissé</th>
+                                <th class="p-4">Reste Total</th>
+                                <th class="p-4">Statut Tranche 2</th>
+                                <th class="p-4 text-center">Action Caisse</th>
+                            </tr>
+                        </thead>
+                        <tbody id="caisse-table-body" class="divide-y divide-slate-100">
+                            <!-- Rempli dynamiquement en JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ONGLET 2 : SAISIE DES NOTES (ESPACE ENSEIGNANT CLOISONNÉ) -->
+        <!-- ========================================================= -->
+        <section id="tab-notes" class="tab-content hidden space-y-6">
+            
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900 flex items-start space-x-3">
+                <i class="fa-solid fa-lock text-amber-600 mt-0.5 text-base"></i>
+                <div>
+                    <span class="font-bold">Espace Enseignant Sécurisé (M. DJASRA) :</span> Vous êtes affecté aux <b>Mathématiques en 6ème A</b>. Vous ne pouvez modifier <u>que</u> les notes de votre matière. Les notes de Français, d'Histoire ou d'autres classes vous sont invisibles en écriture.
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap justify-between items-center gap-4">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 bg-indigo-100 text-indigo-700 rounded-xl flex items-center justify-center text-xl font-bold">
+                        <i class="fa-solid fa-square-root-variable"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Saisie des Notes : Mathématiques</h2>
+                        <p class="text-xs text-slate-500">Classe de 6ème A • Trimestre 1 • Coefficient : 3 • Enseignant : M. DJASRA</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button onclick="lockNotes()" id="btn-lock-notes" class="bg-indigo-900 hover:bg-indigo-800 text-white font-medium text-xs px-4 py-2.5 rounded-xl shadow transition flex items-center space-x-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Transmettre & Verrouiller la matière</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- TABLE DE SAISIE INTERACTIVE -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-100 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                            <tr>
+                                <th class="p-3.5">Élève</th>
+                                <th class="p-3.5 text-center w-36">Devoir 1 (/20)</th>
+                                <th class="p-3.5 text-center w-36">Devoir 2 (/20)</th>
+                                <th class="p-3.5 text-center w-36">Composition (/20)</th>
+                                <th class="p-3.5 text-center w-36 bg-indigo-50/50 text-indigo-900">Moyenne Maths</th>
+                                <th class="p-3.5">Appréciation Enseignant</th>
+                            </tr>
+                        </thead>
+                        <tbody id="notes-table-body" class="divide-y divide-slate-100">
+                            <!-- Rempli dynamiquement en JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ONGLET 3 : GÉNÉRATEUR DE BULLETINS SCOLAIRES              -->
+        <!-- ========================================================= -->
+        <section id="tab-bulletins" class="tab-content hidden space-y-6">
+            
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4 no-print">
+                <div class="flex items-center space-x-3 w-full sm:w-auto">
+                    <label class="text-xs font-bold text-slate-500 uppercase">Choisir l'élève :</label>
+                    <select id="select-eleve-bulletin" onchange="renderBulletin()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <!-- Rempli en JS -->
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                    <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm flex items-center space-x-2 transition">
+                        <i class="fa-solid fa-print"></i>
+                        <span>Imprimer le Bulletin officiel (PDF)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- RENDU DU BULLETIN OFFICIEL DE L'ÉLÈVE (FORMAT A4 PROPRE) -->
+            <div id="printable-area" class="bg-white p-8 rounded-2xl border border-slate-200 shadow-md max-w-4xl mx-auto text-slate-800">
+                
+                <!-- EN-TÊTE OFFICIEL DE L'ÉCOLE -->
+                <div class="border-b-2 border-indigo-900 pb-4 mb-6 flex justify-between items-start">
+                    <div class="space-y-1">
+                        <h1 class="text-xl font-black tracking-tight text-indigo-950 uppercase">Complexe Scolaire Bilingue L'Avenir</h1>
+                        <p class="text-xs text-slate-500">Enseignement Général & Technique • N'Djaména, Tchad</p>
+                        <p class="text-xs text-slate-500">Autorisation N° 2018/MENPC • Tél : +235 66 00 00 00 / 99 00 00 00</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="inline-block bg-indigo-900 text-white font-black text-sm px-3 py-1.5 rounded uppercase tracking-wider">
+                            Bulletin de Notes
+                        </div>
+                        <p class="text-xs font-bold text-slate-700 mt-2">1er Trimestre • 2026-2027</p>
+                    </div>
+                </div>
+
+                <!-- INFOS ÉLÈVE & STATISTIQUES GLOBALES -->
+                <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-6 text-xs">
+                    <div>
+                        <p><span class="font-bold text-slate-600">Nom & Prénom :</span> <span id="b-nom" class="font-black text-sm text-slate-900">TRAORÉ Ibrahim</span></p>
+                        <p class="mt-1"><span class="font-bold text-slate-600">Matricule :</span> <span id="b-matricule" class="font-mono">#2026-089</span></p>
+                        <p class="mt-1"><span class="font-bold text-slate-600">Classe :</span> <span class="font-bold">6ème A</span> (Effectif : 8 élèves)</p>
+                    </div>
+                    <div class="border-l border-slate-200 pl-4 space-y-1">
+                        <p><span class="font-bold text-slate-600">Moyenne Générale :</span> <span id="b-moyenne-gen" class="text-base font-black text-indigo-900">14.85 / 20</span></p>
+                        <p><span class="font-bold text-slate-600">Rang dans la classe :</span> <span id="b-rang" class="font-bold text-emerald-700">2ème / 8</span></p>
+                        <p><span class="font-bold text-slate-600">Moyenne de la classe :</span> <span class="font-bold">12.40 / 20</span> (Max: 16.20 | Min: 08.50)</p>
+                    </div>
+                </div>
+
+                <!-- TABLEAU DÉTAILLÉ DES MATIÈRES ET NOTES -->
+                <table class="w-full text-xs border-collapse border border-slate-300 mb-6">
+                    <thead class="bg-indigo-950 text-white font-bold uppercase">
+                        <tr>
+                            <th class="border border-indigo-900 p-2 text-left">Matières</th>
+                            <th class="border border-indigo-900 p-2 text-center w-14">Coeff</th>
+                            <th class="border border-indigo-900 p-2 text-center w-16">Note /20</th>
+                            <th class="border border-indigo-900 p-2 text-center w-16">Total Coeff</th>
+                            <th class="border border-indigo-900 p-2 text-center w-16">Moy. Classe</th>
+                            <th class="border border-indigo-900 p-2 text-left">Appréciation de l'Enseignant</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bulletin-subjects-body">
+                        <!-- Injecté dynamiquement -->
+                    </tbody>
+                    <tfoot class="bg-slate-100 font-bold border-t-2 border-slate-400">
+                        <tr>
+                            <td class="p-2 border border-slate-300">TOTAUX</td>
+                            <td id="b-total-coeff" class="p-2 text-center border border-slate-300">15</td>
+                            <td class="p-2 text-center border border-slate-300">-</td>
+                            <td id="b-total-points" class="p-2 text-center border border-slate-300 text-indigo-900 font-black">222.75</td>
+                            <td colspan="2" class="p-2 border border-slate-300"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <!-- DÉCISION DU CONSEIL & SIGNATURES -->
+                <div class="grid grid-cols-3 gap-4 text-xs border border-slate-300 rounded-xl p-4 bg-slate-50">
+                    <div class="border-r border-slate-200 pr-2">
+                        <span class="font-bold text-slate-700 block mb-1">Mention du Conseil :</span>
+                        <div class="text-sm font-black text-indigo-900" id="b-mention">TABLEAU D'HONNEUR</div>
+                        <p class="text-slate-500 mt-1 italic">Excellent travail ce trimestre. Continuez ainsi.</p>
+                    </div>
+                    <div class="text-center border-r border-slate-200 pr-2">
+                        <span class="font-bold text-slate-700 block mb-8">Le Professeur Principal :</span>
+                        <p class="text-slate-400 italic">(Signature)</p>
+                    </div>
+                    <div class="text-center">
+                        <span class="font-bold text-slate-700 block mb-8">Le Directeur des Études :</span>
+                        <p class="text-slate-400 italic">(Cachet de l'établissement)</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ONGLET 4 : CONFIGURATION & MATIÈRES LIBRES                -->
+        <!-- ========================================================= -->
+        <section id="tab-config" class="tab-content hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Personnalisation des Matières & Coefficients</h2>
+                    <p class="text-xs text-slate-500">Chaque établissement configure librement ses matières (arabe, catéchisme, matières techniques...) sans contrainte.</p>
+                </div>
+
+                <!-- Formulaire ajout matière -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-wrap items-end gap-3">
+                    <div class="flex-1 min-w-[200px]">
+                        <label class="text-xs font-bold text-slate-600 block mb-1">Nom de la matière :</label>
+                        <input type="text" id="new-mat-nom" placeholder="Ex: Éducation Religieuse / Arabe" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div class="w-32">
+                        <label class="text-xs font-bold text-slate-600 block mb-1">Coefficient :</label>
+                        <input type="number" id="new-mat-coeff" value="2" min="1" max="10" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <button onclick="ajouterMatiere()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs px-4 py-2.5 rounded-lg shadow-sm transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Ajouter cette matière
+                    </button>
+                </div>
+
+                <!-- Liste des matières actuelles -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead class="bg-slate-100 font-bold text-slate-600 uppercase border-b border-slate-200">
+                            <tr>
+                                <th class="p-3">Matière</th>
+                                <th class="p-3">Coefficient</th>
+                                <th class="p-3">Statut</th>
+                                <th class="p-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="config-mat-body" class="divide-y divide-slate-100">
+                            <!-- Rempli en JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1 : ENCAISSER UN VERSEMENT                          -->
+    <!-- ========================================================= -->
+    <div id="modal-encaisser" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <div class="flex items-center space-x-2 text-indigo-950 font-bold">
+                    <i class="fa-solid fa-cash-register text-emerald-600 text-lg"></i>
+                    <span>Encaisser un versement de Scolarité</span>
+                </div>
+                <button onclick="closeModal('modal-encaisser')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <div class="bg-indigo-50 p-3 rounded-xl">
+                    <p class="font-bold text-slate-800 text-sm" id="encaissement-eleve-nom">TRAORÉ Ibrahim</p>
+                    <p class="text-slate-500">Matricule : <span id="encaissement-eleve-mat">#2026-089</span> • Classe : 6ème A</p>
+                    <p class="text-rose-600 font-bold mt-1">Reste à payer sur la Tranche 2 : <span id="encaissement-reste-tranche">40 000 FCFA</span></p>
+                </div>
+
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Tranche concernée :</label>
+                    <select id="encaissement-tranche" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium">
+                        <option value="2">Tranche 2 (Échéance : 31 Janvier)</option>
+                        <option value="3">Tranche 3 (Échéance : 31 Mars)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Montant versé aujourd'hui (FCFA) :</label>
+                    <input type="number" id="encaissement-montant" value="40000" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-black text-sm text-indigo-900">
+                </div>
+
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Mode de règlement :</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center space-x-2 border border-slate-200 p-2 rounded-lg cursor-pointer hover:bg-slate-50">
+                            <input type="radio" name="mode_pay" value="Espèces" checked>
+                            <span>💵 Espèces</span>
+                        </label>
+                        <label class="flex items-center space-x-2 border border-slate-200 p-2 rounded-lg cursor-pointer hover:bg-slate-50">
+                            <input type="radio" name="mode_pay" value="Airtel Money">
+                            <span>📱 Airtel Money</span>
+                        </label>
+                        <label class="flex items-center space-x-2 border border-slate-200 p-2 rounded-lg cursor-pointer hover:bg-slate-50">
+                            <input type="radio" name="mode_pay" value="Moov Money">
+                            <span>📱 Moov Money</span>
+                        </label>
+                        <label class="flex items-center space-x-2 border border-slate-200 p-2 rounded-lg cursor-pointer hover:bg-slate-50">
+                            <input type="radio" name="mode_pay" value="Chèque">
+                            <span>📜 Chèque / Virement</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Nom du dépositaire (Parent / Tuteur) :</label>
+                    <input type="text" id="encaissement-payeur" value="M. TRAORÉ Oumar (Père)" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2">
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+                <button onclick="closeModal('modal-encaisser')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Annuler</button>
+                <button onclick="validerEncaissement()" class="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow flex items-center space-x-1.5">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Valider & Générer le Reçu Officiel</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2 : REÇU DE CAISSE OFFICIEL (IMPRIMABLE)            -->
+    <!-- ========================================================= -->
+    <div id="modal-recu" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            
+            <div id="recu-imprimable" class="border-2 border-dashed border-slate-300 p-5 rounded-xl text-xs space-y-3 bg-slate-50">
+                <div class="text-center border-b border-slate-300 pb-2">
+                    <h3 class="font-black text-sm uppercase tracking-tight text-indigo-950">Complexe Scolaire L'Avenir</h3>
+                    <p class="text-[10px] text-slate-500">Service Comptabilité & Caisse • N'Djaména</p>
+                    <p class="font-mono font-bold text-xs text-indigo-900 mt-1" id="recu-numero">REÇU N° : REC-2026-0084</p>
+                </div>
+
+                <div class="space-y-1">
+                    <p><span class="font-semibold text-slate-500">Date :</span> <span id="recu-date" class="font-medium">18/09/2026 à 15:10</span></p>
+                    <p><span class="font-semibold text-slate-500">Élève :</span> <span id="recu-eleve" class="font-bold text-slate-900">TRAORÉ Ibrahim</span></p>
+                    <p><span class="font-semibold text-slate-500">Matricule :</span> <span id="recu-matricule" class="font-mono">#2026-089</span></p>
+                    <p><span class="font-semibold text-slate-500">Classe :</span> 6ème A</p>
+                    <p><span class="font-semibold text-slate-500">Motif :</span> <span id="recu-motif">Paiement Scolarité - Tranche 2</span></p>
+                    <p><span class="font-semibold text-slate-500">Mode :</span> <span id="recu-mode">Espèces</span></p>
+                    <p><span class="font-semibold text-slate-500">Versé par :</span> <span id="recu-payeur">M. TRAORÉ Oumar</span></p>
+                </div>
+
+                <div class="bg-emerald-100 border border-emerald-300 p-2.5 rounded-lg text-center">
+                    <span class="text-[10px] uppercase font-bold text-emerald-800">Montant Encaissé</span>
+                    <div class="text-lg font-black text-emerald-900" id="recu-montant">40 000 FCFA</div>
+                </div>
+
+                <div class="border-t border-slate-300 pt-2 text-[11px] space-y-0.5">
+                    <p class="flex justify-between"><span>Scolarité totale :</span> <span class="font-bold">150 000 FCFA</span></p>
+                    <p class="flex justify-between"><span>Total déjà payé :</span> <span id="recu-deja-paye" class="font-bold text-emerald-700">90 000 FCFA</span></p>
+                    <p class="flex justify-between text-rose-600 font-bold"><span>Reste à recouvrer :</span> <span id="recu-reste">60 000 FCFA (Tranche 3)</span></p>
+                </div>
+
+                <div class="text-center pt-2 text-[10px] text-slate-400 italic">
+                    Document certifié par ScolarX. Cachet de la Caisse.
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center pt-2">
+                <button onclick="closeModal('modal-recu')" class="text-xs text-slate-500 hover:text-slate-800 font-semibold">Fermer</button>
+                <button onclick="imprimerRecu()" class="px-4 py-2 text-xs font-bold text-white bg-indigo-900 hover:bg-indigo-800 rounded-xl shadow flex items-center space-x-1">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Imprimer le Reçu</span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3 : RELANCES PAR WHATSAPP / SMS                     -->
+    <!-- ========================================================= -->
+    <div id="modal-broadcast" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <div class="flex items-center space-x-2 text-emerald-700 font-bold">
+                    <i class="fa-brands fa-whatsapp text-xl"></i>
+                    <span>Campagne de Rappel WhatsApp / SMS</span>
+                </div>
+                <button onclick="closeModal('modal-broadcast')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <p class="text-slate-600">
+                    Cette action va envoyer un message personnalisé aux parents des <b>3 élèves</b> actuellement en retard sur la Tranche 2.
+                </p>
+
+                <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl">
+                    <span class="font-bold text-slate-500 uppercase text-[10px] block mb-1">Aperçu du message type envoyé :</span>
+                    <p class="text-slate-800 italic bg-white p-3 rounded-lg border border-slate-200 leading-relaxed">
+                        "Bonjour M./Mme [Nom Parent], la Direction du Complexe Scolaire L'Avenir vous informe que l'échéance de la Tranche 2 pour votre enfant [Prénom Élève] était fixée au 31 Janvier. Reste dû : [Montant] FCFA. Merci de régulariser à la caisse de l'école."
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+                <button onclick="closeModal('modal-broadcast')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Annuler</button>
+                <button onclick="simulerEnvoiRelances()" class="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow flex items-center space-x-1.5">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span>Envoyer les 3 rappels maintenant</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGIQUE JAVASCRIPT ET BASE DE DONNÉES DU PROTOTYPE -->
+    <script>
+        // -------------------------------------------------------------
+        // DONNÉES DE L'ÉCOLE DÉMO (COMPLEXE SCOLAIRE L'AVENIR)
+        // -------------------------------------------------------------
+        const elevesData = [
+            { id: 1, mat: "#2026-012", nom: "KOUAMÉ Jean", classe: "6A", total: 150000, paye: 90000, tranche2Status: "ok", dev1: 14, dev2: 15, comp: 16, coeff: 3, parent: "M. KOUAMÉ Paul", tel: "+235 66 11 22 33" },
+            { id: 2, mat: "#2026-089", nom: "TRAORÉ Ibrahim", classe: "6A", total: 150000, paye: 50000, tranche2Status: "retard", dev1: 15, dev2: 14.5, comp: 15, coeff: 3, parent: "M. TRAORÉ Oumar", tel: "+235 99 22 33 44" },
+            { id: 3, mat: "#2026-045", nom: "DIOP Aminata", classe: "6A", total: 150000, paye: 65000, tranche2Status: "partiel", dev1: 17, dev2: 18, comp: 16.5, coeff: 3, parent: "Mme DIOP Mariam", tel: "+235 66 33 44 55" },
+            { id: 4, mat: "#2026-033", nom: "DJASRANGAR Marc", classe: "6A", total: 150000, paye: 90000, tranche2Status: "ok", dev1: 11, dev2: 12, comp: 10, coeff: 3, parent: "M. DJASRANGAR Felix", tel: "+235 95 44 55 66" },
+            { id: 5, mat: "#2026-071", nom: "MAHAMAT Saleh", classe: "6A", total: 150000, paye: 50000, tranche2Status: "retard", dev1: 08, dev2: 09, comp: 08.5, coeff: 3, parent: "M. MAHAMAT Moussa", tel: "+235 66 55 66 77" },
+            { id: 6, mat: "#2026-104", nom: "NGARMBATINAN Sarah", classe: "6A", total: 150000, paye: 90000, tranche2Status: "ok", dev1: 16, dev2: 16, comp: 17, coeff: 3, parent: "Mme NGARMBATINAN Elise", tel: "+235 99 66 77 88" },
+            { id: 7, mat: "#2026-115", nom: "HASSAN Abdelkerim", classe: "6A", total: 150000, paye: 50000, tranche2Status: "retard", dev1: 12, dev2: 13, comp: 12, coeff: 3, parent: "M. HASSAN Youssouf", tel: "+235 66 77 88 99" },
+            { id: 8, mat: "#2026-140", nom: "BEASNAEL Clarisse", classe: "6A", total: 150000, paye: 90000, tranche2Status: "ok", dev1: 13, dev2: 14, comp: 13.5, coeff: 3, parent: "M. BEASNAEL Thomas", tel: "+235 95 88 99 00" }
+        ];
+
+        let matieresConfig = [
+            { id: 1, nom: "Mathématiques", coeff: 3, prof: "M. DJASRA" },
+            { id: 2, nom: "Français", coeff: 3, prof: "Mme AÏCHA" },
+            { id: 3, nom: "Histoire-Géographie", coeff: 2, prof: "M. PIERRE" },
+            { id: 4, nom: "Arabe", coeff: 2, prof: "M. YOUSSOUF" },
+            { id: 5, nom: "Sciences de la Vie et Terre (SVT)", coeff: 2, prof: "M. DJASRA" },
+            { id: 6, nom: "Éducation Religieuse / Morale", coeff: 1, prof: "Abbé MARTIN" }
+        ];
+
+        let selectedEleveForPayment = null;
+
+        // -------------------------------------------------------------
+        // NAVIGATION ET GESTION DES ONGLETS
+        // -------------------------------------------------------------
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-tab').forEach(el => {
+                el.classList.remove('text-amber-400', 'border-amber-400');
+                el.classList.add('text-indigo-300', 'border-transparent');
+            });
+
+            const activeNav = document.getElementById('nav-' + tabId.replace('tab-', ''));
+            if(activeNav) {
+                activeNav.classList.add('text-amber-400', 'border-amber-400');
+                activeNav.classList.remove('text-indigo-300', 'border-transparent');
+            }
+
+            if(tabId === 'tab-caisse') renderCaisseTable();
+            if(tabId === 'tab-notes') renderNotesTable();
+            if(tabId === 'tab-bulletins') { populateBulletinSelect(); renderBulletin(); }
+            if(tabId === 'tab-config') renderConfigMatiereTable();
+        }
+
+        // -------------------------------------------------------------
+        // GESTION DES RÔLES
+        // -------------------------------------------------------------
+        function switchRole(role) {
+            document.querySelectorAll('.role-btn').forEach(btn => {
+                btn.className = "role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-indigo-200 hover:text-white";
+            });
+
+            const activeBtn = document.getElementById('role-btn-' + role);
+            activeBtn.className = "role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500 text-indigo-950 shadow font-bold";
+
+            if (role === 'prof') {
+                showTab('tab-notes');
+                alert("Mode Enseignant activé : Vous avez accès uniquement à la saisie de vos matières (Mathématiques / SVT). La caisse et la configuration vous sont restreintes.");
+            } else if (role === 'comptable') {
+                showTab('tab-caisse');
+            } else {
+                showTab('tab-caisse');
+            }
+        }
+
+        // -------------------------------------------------------------
+        // MODULE CAISSE & TRANCHES
+        // -------------------------------------------------------------
+        function renderCaisseTable() {
+            const tbody = document.getElementById('caisse-table-body');
+            const filterStatut = document.getElementById('filter-statut').value;
+            tbody.innerHTML = '';
+
+            let totalAttendu = 0;
+            let totalEncaisse = 0;
+            let retardCount = 0;
+
+            elevesData.forEach(eleve => {
+                totalAttendu += eleve.total;
+                totalEncaisse += eleve.paye;
+                if (eleve.tranche2Status === 'retard') retardCount++;
+
+                if (filterStatut === 'retard' && eleve.tranche2Status !== 'retard') return;
+                if (filterStatut === 'partiel' && eleve.tranche2Status !== 'partiel') return;
+                if (filterStatut === 'ok' && eleve.tranche2Status !== 'ok') return;
+
+                const reste = eleve.total - eleve.paye;
+                let badgeClass = "badge-vert";
+                let badgeText = "🟢 À jour (Tranche 2)";
+
+                if (eleve.tranche2Status === 'retard') {
+                    badgeClass = "badge-rouge";
+                    badgeText = "🔴 En retard (-40 000 F)";
+                } else if (eleve.tranche2Status === 'partiel') {
+                    badgeClass = "badge-jaune";
+                    badgeText = "🟡 Partiel (-25 000 F)";
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition border-b border-slate-100";
+                tr.innerHTML = `
+                    <td class="p-4 font-semibold text-slate-800">
+                        <div class="font-bold">${eleve.nom}</div>
+                        <div class="text-xs text-slate-400 font-mono">${eleve.mat} • ${eleve.parent}</div>
+                    </td>
+                    <td class="p-4 text-slate-600 font-medium">${eleve.classe}</td>
+                    <td class="p-4 font-bold text-slate-800">${eleve.total.toLocaleString()} FCFA</td>
+                    <td class="p-4 font-bold text-emerald-600">${eleve.paye.toLocaleString()} FCFA</td>
+                    <td class="p-4 font-bold text-slate-700">${reste.toLocaleString()} FCFA</td>
+                    <td class="p-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}">${badgeText}</span></td>
+                    <td class="p-4 text-center">
+                        <button onclick="openEncaisserModal(${eleve.id})" class="bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition">
+                            <i class="fa-solid fa-cash-register mr-1"></i> Encaisser
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Mettre à jour les KPIs
+            document.getElementById('kpi-total').innerText = totalAttendu.toLocaleString() + " FCFA";
+            document.getElementById('kpi-encaisse').innerText = totalEncaisse.toLocaleString() + " FCFA";
+            const resteTotal = totalAttendu - totalEncaisse;
+            document.getElementById('kpi-restant').innerText = resteTotal.toLocaleString() + " FCFA";
+            document.getElementById('kpi-retard-count').innerText = `${retardCount} élèves en retard de tranche`;
+            const pct = Math.round((totalEncaisse / totalAttendu) * 100);
+            document.getElementById('kpi-taux').innerText = pct + " %";
+            document.getElementById('kpi-progress').style.width = pct + "%";
+        }
+
+        function openEncaisserModal(eleveId) {
+            const eleve = elevesData.find(e => e.id === eleveId);
+            selectedEleveForPayment = eleve;
+
+            document.getElementById('encaissement-eleve-nom').innerText = eleve.nom;
+            document.getElementById('encaissement-eleve-mat').innerText = eleve.mat;
+            document.getElementById('encaissement-payeur').value = eleve.parent;
+
+            const resteTranche = 90000 - eleve.paye;
+            const montantSuggere = resteTranche > 0 ? resteTranche : 60000;
+            document.getElementById('encaissement-reste-tranche').innerText = montantSuggere.toLocaleString() + " FCFA";
+            document.getElementById('encaissement-montant').value = montantSuggere;
+
+            document.getElementById('modal-encaisser').classList.remove('hidden');
+        }
+
+        function validerEncaissement() {
+            if (!selectedEleveForPayment) return;
+
+            const montant = parseInt(document.getElementById('encaissement-montant').value) || 0;
+            const mode = document.querySelector('input[name="mode_pay"]:checked').value;
+            const payeur = document.getElementById('encaissement-payeur').value;
+
+            selectedEleveForPayment.paye += montant;
+            if (selectedEleveForPayment.paye >= 90000) {
+                selectedEleveForPayment.tranche2Status = 'ok';
+            } else {
+                selectedEleveForPayment.tranche2Status = 'partiel';
+            }
+
+            closeModal('modal-encaisser');
+            renderCaisseTable();
+
+            // Remplir et ouvrir le reçu
+            const recuNum = "REC-2026-" + Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('recu-numero').innerText = "REÇU N° : " + recuNum;
+            document.getElementById('recu-eleve').innerText = selectedEleveForPayment.nom;
+            document.getElementById('recu-matricule').innerText = selectedEleveForPayment.mat;
+            document.getElementById('recu-mode').innerText = mode;
+            document.getElementById('recu-payeur').innerText = payeur;
+            document.getElementById('recu-montant').innerText = montant.toLocaleString() + " FCFA";
+            document.getElementById('recu-deja-paye').innerText = selectedEleveForPayment.paye.toLocaleString() + " FCFA";
+            const resteGlobal = selectedEleveForPayment.total - selectedEleveForPayment.paye;
+            document.getElementById('recu-reste').innerText = resteGlobal.toLocaleString() + " FCFA (Tranche 3)";
+
+            const now = new Date();
+            document.getElementById('recu-date').innerText = now.toLocaleDateString('fr-FR') + " à " + now.toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'});
+
+            document.getElementById('modal-recu').classList.remove('hidden');
+        }
+
+        function imprimerRecu() {
+            window.print();
+        }
+
+        function openBroadcastModal() {
+            document.getElementById('modal-broadcast').classList.remove('hidden');
+        }
+
+        function simulerEnvoiRelances() {
+            alert("Succès ! 3 SMS et messages WhatsApp personnalisés ont été transmis avec succès aux parents des élèves en retard.");
+            closeModal('modal-broadcast');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // -------------------------------------------------------------
+        // MODULE SAISIE DES NOTES (ENSEIGNANT)
+        // -------------------------------------------------------------
+        function renderNotesTable() {
+            const tbody = document.getElementById('notes-table-body');
+            tbody.innerHTML = '';
+
+            elevesData.forEach(eleve => {
+                const moy = ((eleve.dev1 + eleve.dev2 + (eleve.comp * 2)) / 4).toFixed(2);
+                let appreciation = "Bon travail";
+                if(moy >= 16) appreciation = "Excellent trimestre";
+                else if(moy < 10) appreciation = "Doit redoubler d'efforts";
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 border-b border-slate-100";
+                tr.innerHTML = `
+                    <td class="p-3.5 font-bold text-slate-800">${eleve.nom} <span class="text-xs text-slate-400 block font-normal">${eleve.mat}</span></td>
+                    <td class="p-3.5 text-center">
+                        <input type="number" step="0.5" min="0" max="20" value="${eleve.dev1}" onchange="updateNote(${eleve.id}, 'dev1', this.value)" class="note-input w-20 text-center bg-slate-50 border border-slate-300 rounded-lg p-1.5 font-bold text-slate-800">
+                    </td>
+                    <td class="p-3.5 text-center">
+                        <input type="number" step="0.5" min="0" max="20" value="${eleve.dev2}" onchange="updateNote(${eleve.id}, 'dev2', this.value)" class="note-input w-20 text-center bg-slate-50 border border-slate-300 rounded-lg p-1.5 font-bold text-slate-800">
+                    </td>
+                    <td class="p-3.5 text-center">
+                        <input type="number" step="0.5" min="0" max="20" value="${eleve.comp}" onchange="updateNote(${eleve.id}, 'comp', this.value)" class="note-input w-20 text-center bg-slate-50 border border-slate-300 rounded-lg p-1.5 font-bold text-slate-800">
+                    </td>
+                    <td class="p-3.5 text-center bg-indigo-50/50 font-black text-indigo-900">${moy} / 20</td>
+                    <td class="p-3.5 text-slate-600 italic text-xs">${appreciation}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateNote(eleveId, field, val) {
+            const eleve = elevesData.find(e => e.id === eleveId);
+            if(eleve) {
+                eleve[field] = parseFloat(val) || 0;
+                renderNotesTable();
+            }
+        }
+
+        function lockNotes() {
+            document.querySelectorAll('.note-input').forEach(inp => inp.disabled = true);
+            const btn = document.getElementById('btn-lock-notes');
+            btn.className = "bg-emerald-700 text-white font-medium text-xs px-4 py-2.5 rounded-xl cursor-not-allowed";
+            btn.innerHTML = `<i class="fa-solid fa-lock mr-1"></i> Notes transmises & Verrouillées`;
+            alert("Les notes de Mathématiques ont été transmises au Directeur des Études et sont désormais verrouillées contre toute modification !");
+        }
+
+        // -------------------------------------------------------------
+        // MODULE BULLETIN DE NOTES
+        // -------------------------------------------------------------
+        function populateBulletinSelect() {
+            const sel = document.getElementById('select-eleve-bulletin');
+            sel.innerHTML = '';
+            elevesData.forEach(eleve => {
+                const opt = document.createElement('option');
+                opt.value = eleve.id;
+                opt.innerText = `${eleve.nom} (${eleve.mat})`;
+                sel.appendChild(opt);
+            });
+        }
+
+        function renderBulletin() {
+            const sel = document.getElementById('select-eleve-bulletin');
+            const eleveId = parseInt(sel.value) || 2;
+            const eleve = elevesData.find(e => e.id === eleveId) || elevesData[1];
+
+            document.getElementById('b-nom').innerText = eleve.nom;
+            document.getElementById('b-matricule').innerText = eleve.mat;
+
+            const tbody = document.getElementById('bulletin-subjects-body');
+            tbody.innerHTML = '';
+
+            let totalCoeff = 0;
+            let totalPoints = 0;
+
+            matieresConfig.forEach(m => {
+                let note = 14;
+                if(m.nom === "Mathématiques") note = ((eleve.dev1 + eleve.dev2 + (eleve.comp * 2)) / 4);
+                else if(m.nom === "Français") note = 15;
+                else if(m.nom === "Histoire-Géographie") note = 13.5;
+                else if(m.nom === "Arabe") note = 16;
+                else if(m.nom === "Sciences de la Vie et Terre (SVT)") note = 14.5;
+                else if(m.nom.includes("Religieuse")) note = 17;
+
+                const pts = (note * m.coeff);
+                totalCoeff += m.coeff;
+                totalPoints += pts;
+
+                let apprec = "Bon niveau d'ensemble";
+                if(note >= 16) apprec = "Excellent travail, élève appliqué";
+                else if(note < 10) apprec = "Des lacunes, travaillez plus régulièrement";
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-2 border border-slate-300 font-bold">${m.nom} <span class="block text-[10px] text-slate-400 font-normal">${m.prof}</span></td>
+                    <td class="p-2 border border-slate-300 text-center font-bold">${m.coeff}</td>
+                    <td class="p-2 border border-slate-300 text-center font-bold">${note.toFixed(2)}</td>
+                    <td class="p-2 border border-slate-300 text-center font-bold text-indigo-900">${pts.toFixed(2)}</td>
+                    <td class="p-2 border border-slate-300 text-center text-slate-500">12.50</td>
+                    <td class="p-2 border border-slate-300 italic text-slate-600">${apprec}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const moyGen = (totalPoints / totalCoeff).toFixed(2);
+            document.getElementById('b-total-coeff').innerText = totalCoeff;
+            document.getElementById('b-total-points').innerText = totalPoints.toFixed(2);
+            document.getElementById('b-moyenne-gen').innerText = moyGen + " / 20";
+
+            let mention = "TABLEAU D'HONNEUR";
+            let rang = "2ème / 8";
+            if(moyGen >= 16) { mention = "FÉLICITATIONS DU CONSEIL"; rang = "1er / 8"; }
+            else if(moyGen < 10) { mention = "AVERTISSEMENT TRAVAIL"; rang = "7ème / 8"; }
+
+            document.getElementById('b-mention').innerText = mention;
+            document.getElementById('b-rang').innerText = rang;
+        }
+
+        // -------------------------------------------------------------
+        // MODULE CONFIGURATION MATIÈRES LIBRES
+        // -------------------------------------------------------------
+        function renderConfigMatiereTable() {
+            const tbody = document.getElementById('config-mat-body');
+            tbody.innerHTML = '';
+            matieresConfig.forEach((m, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 border-b border-slate-100";
+                tr.innerHTML = `
+                    <td class="p-3 font-bold text-slate-800">${m.nom}</td>
+                    <td class="p-3 font-semibold text-slate-700">Coeff : ${m.coeff}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Active</span></td>
+                    <td class="p-3">
+                        <button onclick="supprimerMatiere(${idx})" class="text-rose-600 hover:text-rose-800 text-xs font-semibold">
+                            <i class="fa-solid fa-trash mr-1"></i> Retirer
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function ajouterMatiere() {
+            const nom = document.getElementById('new-mat-nom').value.trim();
+            const coeff = parseInt(document.getElementById('new-mat-coeff').value) || 2;
+            if(!nom) { alert("Veuillez saisir un nom de matière."); return; }
+
+            matieresConfig.push({ id: Date.now(), nom: nom, coeff: coeff, prof: "Enseignant à affecter" });
+            document.getElementById('new-mat-nom').value = '';
+            renderConfigMatiereTable();
+            alert(`La matière "${nom}" (Coeff: ${coeff}) a été ajoutée à l'établissement !`);
+        }
+
+        function supprimerMatiere(idx) {
+            matieresConfig.splice(idx, 1);
+            renderConfigMatiereTable();
+        }
+
+        // DÉMARRAGE INITIAL
+        window.onload = function() {
+            renderCaisseTable();
+        };
+    </script>
+</body>
+</html>
